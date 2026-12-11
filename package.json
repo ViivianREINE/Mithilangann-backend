@@ -17,7 +17,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/seed/index.ts",
-    "db:reset": "tsx src/db/reset.ts && npm run db:migrate && npm run db:seed"
+    "db:reset": "tsx src/db/reset.ts && npm run db:migrate && npm run db:seed",
+    "db:migrate:prod": "node dist/db/migrate.js",
+    "user:create": "tsx src/scripts/create-user.ts",
+    "archive:import": "tsx src/scripts/import-archive.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

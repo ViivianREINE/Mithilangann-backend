@@ -12,7 +12,7 @@ import { config } from '../lib/config.js';
 export const authRouter = Router();
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', 12);
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.isTest ? 1000 : 10, standardHeaders: 'draft-7', legacyHeaders: false,
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.isTest ? 1000 : config.LOGIN_RATE_LIMIT, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: { code: 'rate_limited', message: 'Too many sign-in attempts. Try again in a few minutes.' } } });
 
 authRouter.post('/login', loginLimiter, asyncHandler(async (req, res) => {

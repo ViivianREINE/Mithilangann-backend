@@ -25,8 +25,8 @@ export function signSession(user: AuthUser) {
 export function cookieOptions() {
   return {
     httpOnly: true,
-    secure: config.isProd,
-    sameSite: 'lax' as const,
+    secure: config.isProd || config.COOKIE_SAMESITE === 'none',
+    sameSite: config.COOKIE_SAMESITE,
     domain: config.COOKIE_DOMAIN || undefined,
     maxAge: config.SESSION_TTL_HOURS * 3600 * 1000,
     path: '/',

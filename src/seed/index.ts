@@ -23,8 +23,7 @@ export const ALL_SEED_ENTRIES: SeedEntry[] = [...ENTRIES_A, ...ENTRIES_B, ...ENT
 
 export async function seed({ publish = config.SEED_PUBLISH === 'true', log = console.log } = {}) {
   if (config.isProd) throw new Error('The development seed must not run in production.');
-  const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(schema.entries);
-  if (count > 0) throw new Error('Entries already exist. Run `npm run db:reset` to start from a clean database.');
+  await assertEmpty();
 
   // 1. Development accounts, one per role.
   const pw = await hashPassword(config.SEED_DEV_PASSWORD);
@@ -36,8 +35,25 @@ export async function seed({ publish = config.SEED_PUBLISH === 'true', log = con
   ];
   const users = await db.insert(schema.users).values(people.map((p) => ({ ...p, passwordHash: pw }))).returning();
   const by = (role: string) => { const u = users.find((x) => x.role === role)!; return { id: u.id, email: u.email, name: u.name, role: u.role } as AuthUser; };
-  const editor = by('editor'), reviewer = by('reviewer'), publisher = by('publisher');
+  const result = await loadArchive({ editor: by('editor'), reviewer: by('reviewer'), publisher: by('publisher') }, { publish, log });
+  log(`Seeded ${users.length} users. Development accounts: ${people.map((p) => `${p.email} (${p.role})`).join(', ')}. Password from SEED_DEV_PASSWORD.`);
+  return result;
+}
 
+export async function assertEmpty() {
+  const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(schema.entries);
+  if (count > 0) throw new Error('Entries already exist. The starter archive can only be loaded into an empty archive.');
+}
+
+/**
+ * Loads the source-backed starter archive (sources, media register, 105 entries, relations) through the
+ * editorial service layer, then walks each entry to its target state. Used by the development seed and by
+ * `npm run archive:import` in production (where one admin account acts in every role).
+ */
+export async function loadArchive(
+  { editor, reviewer, publisher }: { editor: AuthUser; reviewer: AuthUser; publisher: AuthUser },
+  { publish, log = console.log }: { publish: boolean; log?: (m: string) => void },
+) {
   // 2. Sources and media register.
   const sourceIds: Record<string, string> = {};
   for (const [key, s] of Object.entries(SOURCES)) {
@@ -91,9 +107,8 @@ export async function seed({ publish = config.SEED_PUBLISH === 'true', log = con
     published++;
   }
   const missing = ALL_SEED_ENTRIES.flatMap((e) => (e.related ?? []).filter((s) => !idBySlug[s]).map((s) => `${e.slug} → ${s}`));
-  log(`Seeded ${users.length} users, ${Object.keys(sourceIds).length} sources, ${Object.keys(mediaIds).length} media, ${ALL_SEED_ENTRIES.length} entries (${published} published).`);
+  log(`Loaded ${Object.keys(sourceIds).length} sources, ${Object.keys(mediaIds).length} media, ${ALL_SEED_ENTRIES.length} entries (${published} published).`);
   if (missing.length) log(`Unresolved related links (ignored): ${missing.join(', ')}`);
-  log(`Development accounts: ${people.map((p) => `${p.email} (${p.role})`).join(', ')}. Password from SEED_DEV_PASSWORD.`);
   return { idBySlug, published };
 }
 
