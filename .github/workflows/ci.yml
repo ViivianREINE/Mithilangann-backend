@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mithila
+          POSTGRES_PASSWORD: mithila
+          POSTGRES_DB: mithilangan_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U mithila" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://mithila:mithila@localhost:5432/mithilangan
+      TEST_DATABASE_URL: postgres://mithila:mithila@localhost:5432/mithilangan_test
+      JWT_SECRET: ci-only-secret-that-is-at-least-thirty-two-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
