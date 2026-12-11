@@ -4,7 +4,8 @@ services:
     name: mithilangan-api
     runtime: node
     plan: starter
-    buildCommand: npm ci && npm run build
+    # --include=dev: NODE_ENV=production would otherwise skip TypeScript, which the build needs.
+    buildCommand: npm ci --include=dev && npm run build
     preDeployCommand: node dist/db/migrate.js
     startCommand: npm start
     healthCheckPath: /api/v1/health
@@ -21,6 +22,9 @@ services:
         sync: false
       - key: COOKIE_DOMAIN
         sync: false
+      # none while the CMS (vercel.app) and API (onrender.com) are on different sites; lax once they share a custom domain.
+      - key: COOKIE_SAMESITE
+        value: none
       - key: PUBLIC_API_URL
         sync: false
       - key: STORAGE_DRIVER

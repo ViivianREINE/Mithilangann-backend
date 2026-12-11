@@ -34,6 +34,23 @@ npm run dev                     # http://localhost:4000
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:seed` | Seed the starter archive (refuses if entries exist; refuses in production) |
 | `npm run db:reset` | Drop everything, migrate, seed (development only) |
+| `npm run user:create` | Create a CMS account (safe in production; password from `NEW_USER_PASSWORD`) |
+| `npm run archive:import` | Load the researched starter archive into an empty production database as one admin |
+
+## Production bootstrap
+
+The development seed refuses to run in production, so a production database starts empty. After the first deploy has run migrations (`preDeployCommand` in `render.yaml`), open a shell on the Render service and:
+
+```bash
+# 1. First admin (use a real address and a long unique password)
+NEW_USER_PASSWORD='…' node dist/scripts/create-user.js --email you@example.org --name "Your Name" --role admin
+
+# 2. Starter archive, attributed to that admin. Without --publish every entry waits "in review" in the CMS.
+node dist/scripts/import-archive.js --as you@example.org            # review first (recommended)
+node dist/scripts/import-archive.js --as you@example.org --publish  # or publish the 90 ready entries now
+```
+
+Then create the rest of the team from the CMS **Users** screen. Both scripts refuse to overwrite: the user script stops if the email exists, the import stops if any entry exists.
 
 ## How content flows
 

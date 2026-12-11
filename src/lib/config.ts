@@ -11,6 +11,7 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   SESSION_TTL_HOURS: z.coerce.number().default(12),
   COOKIE_DOMAIN: z.string().optional(),
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
   UPLOAD_DIR: z.string().default('./uploads'),
   PUBLIC_API_URL: z.string().default('http://localhost:4000'),
@@ -19,6 +20,7 @@ const schema = z.object({
   SUPABASE_URL: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   SUPABASE_STORAGE_BUCKET: z.string().default('mithilangan-media'),
+  LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(10),
   SEED_DEV_PASSWORD: z.string().default('MithilaDev#2026'),
   SEED_PUBLISH: z.string().default('true'),
 });
@@ -43,6 +45,11 @@ export const config = {
   databaseSsl: env.DATABASE_SSL === 'true',
   corsOrigins: env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
 };
+
+if (config.COOKIE_SAMESITE === 'none' && !config.isProd) {
+  // Browsers only accept SameSite=None on Secure cookies, which need HTTPS.
+  console.warn('COOKIE_SAMESITE=none needs HTTPS; sessions will not stick on http://localhost.');
+}
 
 if (config.isProd && config.STORAGE_DRIVER === 'supabase' && (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY)) {
   throw new Error('STORAGE_DRIVER=supabase requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
